@@ -1,0 +1,172 @@
+<title>Substrate</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Sofia+Sans+Semi+Condensed:wght@400;600;750&display=swap">
+<style>
+/* Layout: a geological survey sheet. Map fills the sheet; the drill core stands at its right edge; the strata of all speech run along the foot and are the time control. */
+:root {
+  --paper: #eef1ec; --sheet: #f7f9f5; --ink: #1b2a33; --soft: #485c65; --rule: #c3cdc9; --sea: #b9cbd0; --halo: rgba(240,244,239,.88);
+  --band-l: .75; --band-c: .124; --name-l: .40; --name-c: .12;
+  --names: "Gentium Plus", "Gentium Book Plus", "Charis SIL", "Noto Serif", Georgia, serif;
+  --ui: "Sofia Sans Semi Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #161d21; --sheet: #1c2529; --ink: #e4ebe8; --soft: #afbec3; --rule: #36444a; --sea: #12191e; --halo: rgba(18,25,30,.85);
+  --band-l: .55; --band-c: .112; --name-l: .85; --name-c: .1; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --paper: #161d21; --sheet: #1c2529; --ink: #e4ebe8; --soft: #afbec3; --rule: #36444a; --sea: #12191e; --halo: rgba(18,25,30,.85);
+  --band-l: .55; --band-c: .112; --name-l: .85; --name-c: .1; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.4 var(--ui); overflow: hidden; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+#app { height: 100%; display: grid; grid-template: auto minmax(0,1fr) auto / minmax(0,1fr) 400px; }
+header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; padding-block: 10px; border-bottom: 1px solid var(--ink);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { margin: 0; font: 400 28px/1 var(--names); }
+header p { margin: 0; color: var(--soft); flex: 1 1 260px; }
+#seedform { display: flex; gap: 8px; align-items: center; }
+#seed { width: 8.5em; background: var(--sheet); border: 1px solid var(--rule); padding: 4px 8px; }
+.btn { border: 1px solid var(--ink); padding: 4px 12px; background: var(--sheet); font-weight: 600; }
+.btn:hover { background: var(--ink); color: var(--paper); }
+#mapwrap { position: relative; min-width: 0; min-height: 0; background: var(--sea); overflow: hidden; }
+#map { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#year { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: 12px; pointer-events: none; text-shadow: 0 1px var(--halo); }
+#year b { display: block; font: 400 52px/1 var(--names); font-variant-numeric: tabular-nums; }
+#news { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 12px; max-width: min(46ch, calc(100% - 32px)); background: var(--sheet); padding: 8px 12px; border: 1px solid var(--rule); }
+#mode { position: absolute; right: 12px; top: 12px; display: flex; border: 1px solid var(--ink); background: var(--sheet); }
+#mode button { padding: 4px 11px; font-weight: 600; }
+#mode button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+#zoom { position: absolute; right: 12px; bottom: 12px; display: grid; border: 1px solid var(--ink); background: var(--sheet); }
+#zoom button { width: 34px; height: 34px; text-align: center; font-size: 20px; }
+#tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--paper); padding: 3px 9px; max-width: 260px; z-index: 3; }
+#tip i { font-family: var(--names); font-size: 18px; }
+#panel { border-left: 1px solid var(--ink); background: var(--sheet); min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+#tabs { display: flex; border-bottom: 1px solid var(--rule); }
+#tabs button { flex: 1; padding: 9px 6px; text-align: center; font-weight: 600; color: var(--soft); border-bottom: 3px solid transparent; }
+#tabs button[aria-selected="true"] { color: var(--ink); border-color: var(--ink); }
+#body { overflow-y: auto; flex: 1; min-height: 0; padding-block: 16px 28px; padding-left: 18px; padding-right: max(18px, env(safe-area-inset-right, 0px)); }
+#body h2 { font: 400 38px/1.08 var(--names); margin: 0 0 4px; overflow-wrap: anywhere; }
+#body h3 { font-size: 16px; font-weight: 750; margin: 24px 0 8px; }
+#body p { margin: 0 0 10px; }
+.soft { color: var(--soft); }
+.ipa { font-family: var(--names); }
+.lit { border-block: 1px solid var(--rule); padding-block: 9px; margin-block: 12px; }
+.lit b { font: 400 22px/1.2 var(--names); display: block; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+.core { display: grid; grid-template-columns: 52px minmax(0,1fr); column-gap: 16px; }
+.core .rock { position: relative; border-inline: 1px solid var(--ink); }
+.core .rock canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.core > .rock:first-child { border-top: 1px solid var(--ink); border-radius: 50% 50% 0 0 / 7px 7px 0 0; overflow: hidden; }
+.core > .rock.last { border-bottom: 1px solid var(--ink); border-radius: 0 0 50% 50% / 0 0 9px 9px; overflow: hidden; }
+.band { padding-block: 9px 13px; border-top: 1px solid var(--rule); min-width: 0; }
+.band > .who { font-weight: 600; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.lay { display: grid; grid-template-columns: 42px minmax(0,1fr) 30px; gap: 8px; align-items: baseline; padding-block: 5px; }
+.lay.now { background: color-mix(in oklab, var(--ink) 9%, transparent); }
+.lay .yr { font-variant-numeric: tabular-nums; color: var(--soft); }
+.lay .nm { font: 400 21px/1.15 var(--names); overflow-wrap: anywhere; }
+.lay .nm small { font-size: 15px; color: var(--soft); }
+.lay .nt { grid-column: 2 / -1; font-size: 15px; line-height: 1.35; color: var(--soft); }
+.say { width: 28px; height: 28px; display: grid; place-items: center; }
+.say::before { content: ""; border-left: 11px solid currentColor; border-block: 7px solid transparent; }
+.say:hover, .say.on { background: var(--ink); color: var(--paper); }
+.find { display: block; width: 100%; padding-block: 12px; border-top: 1px solid var(--rule); }
+.find b { display: block; font: 400 21px/1.2 var(--names); }
+.find:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--rule); font-weight: 400; vertical-align: baseline; }
+th { color: var(--soft); font-size: 15px; }
+td .ipa { font-size: 19px; }
+.chip { display: inline-block; width: 11px; height: 11px; margin-right: 7px; border: 1px solid var(--ink); }
+.law { padding-block: 9px; border-top: 1px solid var(--rule); }
+.law b { font-weight: 600; } .law .ipa { font-size: 17px; }
+select { font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--rule); padding: 3px 6px; max-width: 100%; }
+#time { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0,1fr); gap: 14px; align-items: stretch; border-top: 1px solid var(--ink); padding-block: 8px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+#play { width: 84px; font-size: 17px; text-align: center; }
+#strata { position: relative; height: 116px; min-width: 0; }
+#strata canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#scrub { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+#strata:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+#load { position: fixed; inset: 0; z-index: 9; background: var(--paper); display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; padding: 16px; }
+#load b { font: 400 54px/1 var(--names); }
+#bar { width: min(76vw, 380px); height: 7px; border: 1px solid var(--ink); }
+#bar i { display: block; height: 100%; width: 0; background: var(--ink); }
+@media (max-width: 860px) {
+  #app { grid-template: auto minmax(0,1fr) auto minmax(0,.95fr) / minmax(0,1fr); }
+  #panel { border-left: 0; border-top: 1px solid var(--ink); order: 4; }
+  #time { order: 3; } #strata { height: 74px; } #play { width: 62px; }
+  header p { display: none; } h1 { flex: 1; } #year b { font-size: 38px; }
+  #news { font-size: 14px; right: 56px; }
+}
+
+[hidden] { display: none !important; }
+#load canvas { width: min(84vw, 450px); margin-bottom: 12px; }
+#loadmsg { color: var(--soft); letter-spacing: .04em; }
+@media (prefers-reduced-motion: no-preference) { #bar i { transition: width .45s ease-out; } }
+h1 { font-size: 31px; letter-spacing: -.025em; }
+h1::before { content: ""; display: inline-block; width: 24px; height: 22px; margin-right: 10px;
+  background: repeating-linear-gradient(0deg,currentColor 0 3px, transparent 3px 5px);
+  clip-path: polygon(0 0, 48% 20%, 100% 0, 100% 80%, 48% 100%, 0 80%); transform: skewY(-10deg); }
+#year { line-height: 1.2; }
+#year b { letter-spacing: -.035em; }
+#year span, #tabs button { font-size: 14px; font-weight: 750; text-transform: uppercase; letter-spacing: .08em; }
+#news { border: 0; border-left: 3px solid var(--ink); }
+#body { overflow-wrap: anywhere; scrollbar-width: thin; }
+.find b { font-size: 23px; margin-bottom: 4px; }
+.find { padding-block: 16px; }
+.find b::after { content: "↗"; float: right; color: var(--soft); font: 16px var(--ui); }
+.rock::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: repeating-linear-gradient(var(--ink) 0 1px,transparent 1px 10px); }
+#play { align-self: center; height: 46px; }
+#tabs button:focus-visible, #mode button:focus-visible, #zoom button:focus-visible { outline: 2px dashed currentColor; outline-offset: -4px; }
+@media (max-width: 860px) {
+  header { align-items: center; gap: 6px; padding: 8px 10px; }
+  h1 { font-size: 25px; flex: auto; }
+  h1::before { display: none; }
+  #seedform { gap: 5px; }
+  #seed { width: 5em; }
+  #seedform button { padding-inline: 8px; }
+  #mapwrap { background: var(--sheet); }
+  #map { top: 48px; height: calc(100% - 116px); }
+  #year { left: 10px; top: 1px; }
+  #year b { font-size: 28px; }
+  #year span { display: block; font-size: 14px; letter-spacing: 0; text-transform: none; }
+  #mode { right: 8px; top: 7px; font-size: 14px; }
+  #mode button { padding: 6px 5px; font-weight: 400; text-align: center; }
+  #mode { max-width: calc(100% - 132px); }
+  #year span { font-weight: 400; }
+  #news { inset: auto 83px 0 0; height: 68px; padding: 5px 9px; line-height: 1.35; overflow: auto; border: 0; max-width: none; }
+  #zoom { bottom: 16px; right: 7px; grid-auto-flow: column; }
+  #tip { margin-top: 48px; }
+  #app { grid-template-rows: auto minmax(245px,1.12fr) auto minmax(170px,1fr); }
+  body { overflow-y: auto; }
+  #tabs button { letter-spacing: .04em; }
+}
+</style>
+<div id="app">
+  <header>
+    <h1>Substrate</h1>
+    <p>Six thousand years of one invented family of languages. Click a river to drill down through its name.</p>
+    <form id="seedform"><label for="seed">World</label><input id="seed" maxlength="24" autocomplete="off" spellcheck="false"><button class="btn">Make it</button></form>
+  </header>
+  <div id="mapwrap">
+    <canvas id="map" aria-label="Map of the continent. Click a name for its history."></canvas>
+    <div id="year"><b></b><span></span></div>
+    <div id="mode" role="group" aria-label="Colour the map by"><button data-m="spoken" aria-pressed="true">Who speaks here</button><button data-m="named" aria-pressed="false">Who named it</button></div>
+    <div id="zoom"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button></div>
+    <div id="news" aria-live="off" hidden></div>
+    <div id="tip" hidden></div>
+  </div>
+  <aside id="panel">
+    <div id="tabs" role="tablist"><button role="tab" data-t="finds">Finds</button><button role="tab" data-t="name">Name</button><button role="tab" data-t="lang">Language</button></div>
+    <div id="body"></div>
+  </aside>
+  <div id="time">
+    <button id="play" class="btn">Play</button>
+    <div id="strata"><canvas></canvas><input id="scrub" type="range" min="0" max="6000" step="25" aria-label="Year"></div>
+  </div>
+</div>
+<div id="load"><canvas width="900" height="280" aria-hidden="true"></canvas><b>Substrate</b><span id="loadmsg">Raising a continent</span><div id="bar"><i></i></div></div>
+<!--SCRIPTS-->
