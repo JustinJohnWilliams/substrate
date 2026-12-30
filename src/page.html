@@ -102,6 +102,29 @@ select { font: inherit; color: inherit; background: var(--paper); border: 1px so
   #news { font-size: 14px; right: 56px; }
 }
 
+/* Every section has a fixed place, so the guide can share a cell with any of them. */
+#mapwrap { grid-area: 2 / 1; } #panel { grid-area: 2 / 2; } #time { grid-area: 3 / 1 / 4 / -1; }
+@media (max-width: 860px) { #time { grid-area: 3 / 1; } #panel { grid-area: 4 / 1; } }
+@media (min-width: 861px) { #app:has(#guide:not([hidden])) #news { visibility: hidden; } }
+/* Guide: one card, laid over the part of the sheet it is not talking about. */
+#guide { grid-area: 2 / 1; align-self: end; justify-self: start; z-index: 4; width: min(400px, calc(100% - 32px)); margin: 0 0 12px max(16px, env(safe-area-inset-left, 0px)); padding: 16px 18px; background: var(--sheet); border: 1px solid var(--ink); box-shadow: 5px 5px 0 #192d3755; }
+#guide::before { content: ""; display: block; height: 7px; margin: -16px -18px 12px; background: linear-gradient(165deg, #986ebc 0 24%, #437c92 24% 52%, #379e91 52% 79%, #dfac53 79%); }
+#guide h2 { margin: 0 0 6px; font: 400 27px/1.12 var(--names); text-wrap: balance; }
+#guide h2:focus-visible { outline: 2px dashed var(--ink); outline-offset: 2px; }
+#guide p { margin: 0 0 14px; }
+#guide .acts { display: flex; align-items: center; gap: 16px; }
+#guidenext { padding: 9px 16px; background: var(--ink); color: var(--sheet); font-weight: 750; }
+#guidenext:hover, #guideskip:hover { text-decoration: underline 2px; text-underline-offset: 3px; }
+#guidenext:active { transform: translateY(1px); }
+#guideskip { padding: 8px 4px; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
+#guidestep { margin-left: auto; color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
+@media (max-width: 860px) {
+  #guide { width: auto; align-self: stretch; justify-self: stretch; margin: 0; padding: 14px 16px; border-width: 1px 0 0; box-shadow: none; }
+  #guide::before { margin: -14px -16px 10px; }
+  #guide .acts { gap: 10px; }
+  #guide[data-over="panel"] { grid-area: 4 / 1; }
+  #guide[data-over="map"] { grid-area: 2 / 1; align-self: end; }
+}
 [hidden] { display: none !important; }
 #load canvas { width: min(84vw, 450px); margin-bottom: 12px; }
 #loadmsg { color: var(--soft); letter-spacing: .04em; }
@@ -150,6 +173,7 @@ h1::before { content: ""; display: inline-block; width: 24px; height: 22px; marg
     <h1>Substrate</h1>
     <p>Six thousand years of one invented family of languages. Click a river to drill down through its name.</p>
     <form id="seedform"><label for="seed">World</label><input id="seed" maxlength="24" autocomplete="off" spellcheck="false"><button class="btn">Make it</button></form>
+    <button id="help" class="btn" type="button">Guide</button>
   </header>
   <div id="mapwrap">
     <canvas id="map" aria-label="Map of the continent. Click a name for its history."></canvas>
@@ -159,6 +183,11 @@ h1::before { content: ""; display: inline-block; width: 24px; height: 22px; marg
     <div id="news" aria-live="off" hidden></div>
     <div id="tip" hidden></div>
   </div>
+  <section id="guide" aria-labelledby="guidetitle" hidden>
+    <h2 id="guidetitle" tabindex="-1"></h2>
+    <p id="guidetext"></p>
+    <div class="acts"><button id="guidenext" class="btn" type="button"></button><button id="guideskip" type="button">Skip</button><span id="guidestep"></span></div>
+  </section>
   <aside id="panel">
     <div id="tabs" role="tablist"><button role="tab" data-t="finds">Finds</button><button role="tab" data-t="name">Name</button><button role="tab" data-t="lang">Language</button></div>
     <div id="body"></div>

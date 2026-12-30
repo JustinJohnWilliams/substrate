@@ -67,7 +67,7 @@
       langById = new Map(hist.languages.map(l => [l.id, l])); byKey = new Map(hist.names.map(n => [n.target.type + n.target.id, n]));
       readCss(); order(); S.view = { k: 1, x: 0, y: 0 }; S.sel = S.lang = null; S.year = hist.years; S.tab = 'finds'; terrKey = '';
       const w0 = hist.wonders.find(w => w.kind === 'tautology' && w.target) || hist.wonders.find(w => w.target); S.sel = w0 ? byKey.get(w0.target.type + w0.target.id) || null : null;
-      $('#load').hidden = true; resize(); panel(true);
+      $('#load').hidden = true; resize(); panel(true); $('#guide').hidden = true; G.step = -1; if (!seen()) guide(true);
     };
     wk.postMessage(seed);
   }
@@ -317,7 +317,7 @@
   // ---------- control ----------
   function sync() { dirty = true; drawStrata(); if (S.tab !== 'finds') panel(); }
   function select(r) { S.sel = r; S.tab = 'name'; dirty = true; drawStrata(); panel(true); }
-  function stop() { S.playing = false; $('#play').textContent = 'Play'; }
+  function stop() { S.playing = false; S.rate = 1; $('#play').textContent = 'Play'; }
   $('#play').onclick = () => { if (S.playing) { stop(); return sync(); } if (S.year >= hist.years) S.year = 0; S.playing = true; $('#play').textContent = 'Pause'; last = 0; };
   $('#scrub').oninput = e => { stop(); S.year = +e.target.value; sync(); };
   for (const b of $('#tabs').children) b.onclick = () => { S.tab = b.dataset.t; panel(true); };
@@ -339,14 +339,38 @@
   };
   map.onpointerup = map.onpointercancel = e => { if (e.type === 'pointerup' && moved <= 5 && ptr.has(e.pointerId) && hist) { const r = map.getBoundingClientRect(), h = pick(e.clientX - r.left, e.clientY - r.top); if (h.rec) select(h.rec); else if (h.lang) { S.lang = h.lang; S.tab = 'lang'; panel(true); } } ptr.delete(e.pointerId); };
   map.onpointerleave = () => { $('#tip').hidden = true; };
+
+  // ---------- guide: a walk down one real name in whichever world is loaded ----------
+  const G = { step: -1, list: [] }, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const seen = v => { try { if (v) localStorage.setItem('substrate-guide', '1'); return localStorage.getItem('substrate-guide'); } catch (e) { return null; } };
+  function guide(open) {
+    if (!hist) return; if (!open) { G.step = -1; $('#guide').hidden = true; dirty = true; seen(true); return; }
+    const w = hist.wonders.find(w => w.kind === 'tautology' && w.target) || hist.wonders.find(w => w.target), rec = w && byKey.get(w.target.type + w.target.id), first = hist.languages[0]; if (!rec) return;
+    const goto = y => { stop(); S.year = y; dirty = true; drawStrata(); };
+    G.list = [
+      { over: 'panel', title: 'One people, one language', text: `In year 0 a single tribe, the ${cap(first.name)}, lives on this continent. Everything after that is worked out, not written. Watch their speech spread and split. Each colour is a language.`, next: 'Watch 6,000 years', enter() { goto(0); } },
+      { over: 'panel', title: 'Every split is people losing touch', text: 'Mountains and distance keep neighbours apart until they can no longer understand each other. The bands along the timeline show how much land each language held. Drag there to visit any year.', next: 'Show me a name', enter() { if (calm()) goto(hist.years); else { goto(0); $('#play').onclick(); S.rate = 4; } } },
+      { over: 'map', title: () => `Say hello to ${cap(layerOf(rec).spelling)}`, text: () => `This ${kindName(rec)} was first named in year ${rec.layers[0].year}. The core shows each layer of its history, oldest at the bottom. Turn your sound on and listen to it change.`, next: 'Hear it change', enter() { goto(hist.years); select(rec); }, leave() { const b = $('#body .row .btn'); if (b) b.onclick(); } },
+      { over: 'map', title: w.title, text: w.text, next: 'What else is here?', enter() {} },
+      { over: 'map', title: 'Now dig anywhere', text: 'Tap any name on the map for its history, or any coloured area for the language spoken there. Finds lists the strangest things that happened. Type a word, or your own name, in the World box to make another world.', next: 'Start exploring', enter() { SUB.voice.stop(); goto(hist.years); S.tab = 'finds'; panel(true); } },
+    ]; show(0);
+  }
+  function show(i) {
+    const q = G.list[i]; if (!q) return guide(false); G.step = i; q.enter(); const t = v => typeof v === 'function' ? v() : v, c = $('#guide');
+    c.dataset.over = q.over; c.dataset.step = i + 1; $('#guidetitle').textContent = t(q.title); $('#guidetext').textContent = t(q.text); $('#guidenext').textContent = q.next; $('#guidestep').textContent = `${i + 1} of ${G.list.length}`;
+    $('#guideskip').hidden = i === G.list.length - 1; c.hidden = false; $('#guidetitle').focus({ preventScroll: true });
+  }
+  $('#help').onclick = () => guide(true); $('#guideskip').onclick = () => { stop(); SUB.voice.stop(); S.year = hist.years; sync(); guide(false); };
+  $('#guidenext').onclick = () => { const q = G.list[G.step]; if (q.leave) q.leave(); show(G.step + 1); };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && G.step >= 0) $('#guideskip').onclick(); });
   let last = 0, shown = -1;
   function frame(t) {
-    if (S.playing && hist) { const dt = last ? Math.min(.1, (t - last) / 1000) : 0; last = t; S.exact = (S.exact != null && Math.abs(S.exact - S.year) < 26 ? S.exact : S.year) + dt * 130; const y = Math.min(hist.years, Math.floor(S.exact / 25) * 25); if (y !== S.year) { S.year = y; dirty = true; drawStrata(); if (S.tab === 'name') { const n = S.sel && layerOf(S.sel); if (n !== shown) { shown = n; panel(); } } } if (S.year >= hist.years) { stop(); sync(); } }
+    if (S.playing && hist) { const dt = last ? Math.min(.1, (t - last) / 1000) : 0; last = t; S.exact = (S.exact != null && Math.abs(S.exact - S.year) < 26 ? S.exact : S.year) + dt * 130 * (S.rate || 1); const y = Math.min(hist.years, Math.floor(S.exact / 25) * 25); if (y !== S.year) { S.year = y; dirty = true; drawStrata(); if (S.tab === 'name') { const n = S.sel && layerOf(S.sel); if (n !== shown) { shown = n; panel(); } } } if (S.year >= hist.years) { stop(); sync(); } }
     if (dirty) draw(); requestAnimationFrame(frame);
   }
   const retheme = () => { readCss(); section(); terrKey = ''; strataBase = null; dirty = true; drawStrata(); panel(); };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme); new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   new ResizeObserver(resize).observe(map); if (document.fonts) document.fonts.ready.then(() => { strataBase = null; dirty = true; drawStrata(); });
   readCss(); section(); build(seedNow()); requestAnimationFrame(frame);
-  globalThis.SUBUI = { S, select: k => select(byKey.get(k)), sync, get hist() { return hist; } };
+  globalThis.SUBUI = { S, guide, select: k => select(byKey.get(k)), sync, get hist() { return hist; } };
 })();

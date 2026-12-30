@@ -17,7 +17,7 @@ const out = process.argv[2], seed = process.argv[3] || 'avon', sleep = ms => new
     await sleep(1800); await shot('0-loading');
     let ok; for (let i = 0; i < 240 && !ok; i++) { await sleep(250); ok = await ev("!!(window.SUBUI&&SUBUI.hist&&document.querySelector('#load').hidden)"); } console.log('ready', ok, Date.now() - t0, 'ms', await ev("document.querySelector('#loadmsg').textContent"));
     if (ok) {
-      await sleep(600); await shot('1-finds');
+      await ev('SUBUI.guide(false);SUBUI.S.year=6000;SUBUI.sync()'); await sleep(600); await shot('1-finds');
       await ev("{const r=SUBUI.S.sel||SUBUI.hist.names.filter(n=>n.layers.at(-1).event!='forgotten').sort((a,b)=>b.layers.length-a.layers.length)[0];SUBUI.select(r.target.type+r.target.id)}"); await shot('2-name');
       await ev("SUBUI.S.year=2500;SUBUI.S.tab='lang';SUBUI.sync()"); await shot('3-lang-2500');
       await theme('dark'); await ev("SUBUI.S.year=6000;SUBUI.S.tab='name';document.querySelector('[data-m=named]').click();SUBUI.sync()"); await shot('4-dark-named');
